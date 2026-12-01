@@ -23,6 +23,9 @@ on:
         default: false
         type: boolean
 
+permissions:
+  contents: write
+
 # 并发控制：同一时间只运行一个分析任务
 concurrency:
   group: stock-analysis
@@ -613,6 +616,22 @@ jobs:
             logs/
           retention-days: 30
       
+      - name: 提交报告回仓库
+        if: always()
+        run: |
+          set -e
+          if [ ! -d reports ] || [ -z "$(ls -A reports)" ]; then
+            echo "无报告，跳过提交"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f reports
+          if git diff --cached --quiet; then
+            echo "报告无变化，跳过提交"; exit 0
+          fi
+          git commit -m "chore(reports): 每日分析报告 $(TZ=Asia/Shanghai date +%F)"
+          git push
+
       - name: 显示运行结果
         if: always()
         run: |
