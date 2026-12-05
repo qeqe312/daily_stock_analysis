@@ -35,6 +35,7 @@ daily_stock_analysis/
 - [Data Source Configuration](#data-source-configuration)
 - [Advanced Features](#advanced-features)
 - [Backtesting](#backtesting)
+- [Paper Trading Assistant](#paper-trading-assistant)
 - [Local WebUI Management Interface](#local-webui-management-interface)
 
 ---
@@ -1555,6 +1556,22 @@ Backtesting triggers automatically after the daily analysis flow completes (non-
 | `avg_simulated_return_pct` | Average simulated execution return (including SL/TP exits) |
 | `stop_loss_trigger_rate` | Stop-loss trigger rate (only counts records with SL configured) |
 | `take_profit_trigger_rate` | Take-profit trigger rate (only counts records with TP configured) |
+
+---
+
+## Paper Trading Assistant
+
+On the default branch, the daily workflow updates a paper account starting with CNY 10,000. The account queues signals from dated A-share post-market reports and simulates fills at the following verified market open. Per-side simulation assumptions are a 0.05% fee and 0.10% slippage. New positions use at most 15% of equity per stock and 50% in total. The ledger records missing or anomalous quotes.
+
+Run it from the repository root. Add `--without-ai` to use report signals and deterministic accounting alone.
+
+```bash
+python -m src.services.paper_trading_service --symbols 600410,600396,002565,002636
+```
+
+The model can consult the definitions in `strategies/`, annotate supporting, conflicting, or missing evidence, and propose a score threshold or holding period at the weekly review. A separately tracked challenger needs at least 20 comparable trading sessions and five closed trades in each account. Adoption requires a net return at least 0.5 percentage points higher with no increase in maximum drawdown. Adopted parameters apply to new orders.
+
+`reports/paper_trading/ledger.json` is the authoritative state and history. `reports/paper_trading/latest.md` summarizes recent equity, fills, and reviews. The daily workflow uses its existing report push step. The daily-bar simulation cannot model exchange queues, corporate actions, or dividends. To run another experiment while keeping the existing ledger, use a separate `--reports` directory.
 
 ---
 

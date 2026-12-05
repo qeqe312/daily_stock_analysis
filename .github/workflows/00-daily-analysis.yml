@@ -597,14 +597,23 @@ jobs:
             echo "⚡ 已启用强制运行模式（跳过交易日检查）"
           fi
 
-          # 执行分析
+          # 执行分析并保留主流程的退出状态
+          ANALYSIS_STATUS=0
           if [ "$MODE" = "market-only" ]; then
-            python main.py --market-review $FORCE_RUN_ARG
+            python main.py --market-review $FORCE_RUN_ARG || ANALYSIS_STATUS=$?
           elif [ "$MODE" = "stocks-only" ]; then
-            python main.py --no-market-review $FORCE_RUN_ARG
+            python main.py --no-market-review $FORCE_RUN_ARG || ANALYSIS_STATUS=$?
           else
-            python main.py $FORCE_RUN_ARG
+            python main.py $FORCE_RUN_ARG || ANALYSIS_STATUS=$?
           fi
+
+          # 仅在默认分支更新模拟账本，并复用已有模型配置。
+          if [ "${{ github.ref_name == github.event.repository.default_branch }}" = "true" ]; then
+            if ! timeout 100s python -m src.services.paper_trading_service --symbols 600410,600396,002565,002636; then
+              echo "::warning::Paper trading ledger or report could not be refreshed"
+            fi
+          fi
+          exit "$ANALYSIS_STATUS"
       
       - name: 上传分析报告
         uses: actions/upload-artifact@v6
